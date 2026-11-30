@@ -7,6 +7,7 @@ import smtplib
 from email.message import EmailMessage
 import re
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,6 +17,19 @@ import streamlit as st
 st.set_page_config(page_title="Class of 2026 Send-off", page_icon="🎓", layout="centered", initial_sidebar_state="collapsed")
 ROOT = Path(__file__).parent
 logger = logging.getLogger(__name__)
+REGISTRATION_DEADLINE = datetime(2026, 12, 1, 0, 0, tzinfo=ZoneInfo("America/New_York"))
+
+def registration_closed():
+    return datetime.now(ZoneInfo("America/New_York")) >= REGISTRATION_DEADLINE
+
+def show_registration_closed():
+    st.markdown('''<div style="background:#ffffff;color:#173451;border-radius:16px;padding:24px;text-align:center;line-height:1.7;">
+    <div style="font-size:1.6rem;font-weight:800;">Registration is now closed</div>
+    Thank you for your interest in the Class of 2026 Send-off!<br>
+    Registration closed on November 30, 2026, at 11:59 PM EST.<br>
+    We look forward to celebrating with our registered participants on December 4!
+    </div>''', unsafe_allow_html=True)
+
 
 def image_data(path):
     return base64.b64encode((ROOT / path).read_bytes()).decode()
@@ -257,7 +271,7 @@ st.markdown('''<div class="hero"><span class="pill">YOU’RE INVITED</span>
 <h1>Class of 2026<br>Send-off</h1>
 <p>Friday, December 4, 2026 &nbsp;·&nbsp; 5:00–7:00 PM<br><b>KJRI New York</b></p></div>''',unsafe_allow_html=True)
 
-st.markdown('''Join us as we celebrate our 2026 graduates and send them off with warm wishes, memorable performances, and good company! Whether you're graduating or joining to celebrate, everyone is welcome to register. The engagement fee is **$15 per person aged 5 or older**. **Children under 5 attend free.** If you bring guests, register them together and pay for everyone aged 5 or older. Please send your payment via **Zelle to Septy at (646) 295-2209**, then upload your payment confirmation below.''')
+
 
 page = st.query_params.get('page','register')
 if page == 'admin':
@@ -392,6 +406,13 @@ if page == 'admin':
         st.error('Unable to load or update organizer records. Check permissions and secrets. See Streamlit server logs for details.')
     st.stop()
 
+if registration_closed():
+    show_registration_closed()
+    st.stop()
+
+st.markdown('''Join us as we celebrate our 2026 graduates and send them off with warm wishes, memorable performances, and good company! Whether you're graduating or joining to celebrate, everyone is welcome to register. The engagement fee is **$15 per person aged 5 or older**. **Children under 5 attend free.** If you bring guests, register them together and pay for everyone aged 5 or older. Please send your payment via **Zelle to Septy at (646) 295-2209**, then upload your payment confirmation below.''')
+st.markdown('<div class="payment-notice"><strong>Registration deadline:</strong> November 30, 2026, at 11:59 PM EST (New York time).</div>', unsafe_allow_html=True)
+
 # Use a normal container: radio changes must rerun immediately to reveal conditional fields.
 with st.container(border=True):
     st.subheader('Registration form')
@@ -438,6 +459,9 @@ with st.container(border=True):
     submitted = st.button('Submit registration',type='primary',use_container_width=True, key='submit_registration')
 
 if submitted:
+    if registration_closed():
+        show_registration_closed()
+        st.stop()
     errors=[]
     if not name.strip(): errors.append('Enter your full name.')
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email.strip()): errors.append('Enter a valid email address.')
@@ -456,6 +480,9 @@ if submitted:
         try:
             sheets, drive = google_clients()
             sheet = worksheet(sheets)
+            if registration_closed():
+                show_registration_closed()
+                st.stop()
             registration_id = uuid4().hex[:12].upper()
             if submission_files:
                 submission_link = upload_event_media(drive, submission_files, registration_id)
