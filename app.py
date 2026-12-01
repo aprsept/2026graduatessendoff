@@ -17,7 +17,7 @@ import streamlit as st
 st.set_page_config(page_title="Class of 2026 Send-off", page_icon="🎓", layout="centered", initial_sidebar_state="collapsed")
 ROOT = Path(__file__).parent
 logger = logging.getLogger(__name__)
-REGISTRATION_DEADLINE = datetime(2026, 12, 1, 0, 0, tzinfo=ZoneInfo("America/New_York"))
+REGISTRATION_DEADLINE = datetime(2026, 12, 1, 9, 0, tzinfo=ZoneInfo("America/New_York"))
 
 def registration_closed():
     return datetime.now(ZoneInfo("America/New_York")) >= REGISTRATION_DEADLINE
